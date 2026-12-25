@@ -89,8 +89,20 @@ function stageCover(state) {
     [-7.8, 4.6, 'winter', 0.95], [7.8, 4.6, 'spring', 0.95],
     [-5.9, 0.9, 'winter', 0.8], [5.9, 0.9, 'spring', 0.8], [7.4, -1.9, 'spring', 0.85], [-7.4, -1.9, 'winter', 0.85],
   ]);
-  const wolf = spawnCreature(state.world.species[96], 121.8, 129.9); wolf.size = 0.95; wolf.maxHp = null;
-  const stag = spawnCreature(state.world.species[33], 134.4, 129.8); stag.size = 1.05; stag.maxHp = null; stag.season = 'autumn';
+  const wolf = spawnCreature(state.world.species[96], 121.8, 129.9); wolf.size = 0.95; wolf.maxHp = null; wolf.kind = 'wolf'; wolf.facing = 1;
+  const stag = spawnCreature(state.world.species[33], 136.3, 129.1); stag.size = 0.98; stag.maxHp = null; stag.season = 'autumn'; stag.kind = 'stag'; stag.facing = -1;
+  // town life: villagers + court banners + bridge over the thawing lake edge
+  state.extraProps.push(
+    { kind: 'banner', x: 124.2, y: 127.2, scale: 0.95, season: 'winter' },
+    { kind: 'banner', x: 131.9, y: 127.2, scale: 0.95, season: 'spring' },
+    { kind: 'bridge', x: 128.0, y: 129.6, w: 330, season: 'spring' },
+  );
+  state.extraNpcs = [
+    { x: 123.1, y: 126.6, color: '#7fd4ff', phase: 0.7, scale: 0.8 },
+    { x: 120.9, y: 128.3, color: '#2b7fb8', phase: 2.1, scale: 0.76 },
+    { x: 133.8, y: 126.3, color: '#ff7fb0', phase: 1.4, scale: 0.8 },
+    { x: 135.3, y: 128.4, color: '#3f9e4d', phase: 3.0, scale: 0.76 },
+  ];
   state.creatures = [wolf, stag];
   state.bigText = '+SPRING — THE ICE LETS GO'; state.bigTextY = 112;
   burst(state, 127.1, 127.9, '#ffd7e8', 26, 2.4);
@@ -119,7 +131,11 @@ function stageWarden(state) {
     [-7.5, -2.6, 'summer', 1.15], [-5.2, -3.8, 'summer', 0.95], [-8.8, 0.6, 'summer', 1],
     [8.8, -3.2, 'autumn', 1.2], [10.4, -0.6, 'autumn', 1.05], [7.6, 2.8, 'autumn', 0.9],
   ]);
-  const wolf = spawnCreature(state.world.species[64], 123.4, 131.4); wolf.size = 1.1; wolf.hitFlash = 0.2; wolf.maxHp = null;
+  const wolf = spawnCreature(state.world.species[64], 123.4, 131.4); wolf.size = 1.05; wolf.hitFlash = 0; wolf.maxHp = null; wolf.kind = 'wolf'; wolf.facing = 1;
+  state.extraProps.push(
+    { kind: 'banner', x: 115.6, y: 130.2, scale: 0.9, season: 'summer' },
+    { kind: 'banner', x: 131.8, y: 126.0, scale: 0.9, season: 'autumn' },
+  );
   state.creatures = [wolf];
   state.floaters = [
     { x: 124.9, y: 124.9, text: '-248 ×2 SEASON BREAK', color: '#ffd23f', size: 40, life: 1.6, maxLife: 1.6 },
@@ -167,16 +183,18 @@ function stageFinale(state) {
   state.flags.wardensDown = 12; state.flags.ending = 'restore';
   state.banner = 'THE YEAR TURNS AGAIN · ENDING 1 OF 4';
   recruit(state, 0); recruit(state, 1); recruit(state, 3);
-  placeParty(state, [[-2.3, 1.0], [-4.1, 0.3], [-2.2, -0.8]]);
+  placeParty(state, [[-2.6, 1.1], [-4.6, 0.2], [-2.4, -1.0]]);
   state.dragon = { x: 130.2, y: 128.4, name: 'Year Dragon' };
   state.extraProps.push(
     { kind: 'chest', x: 126.4, y: 132.0 },
+    { kind: 'banner', x: 118.9, y: 131.4, scale: 1.0, season: 'autumn' },
+    { kind: 'banner', x: 135.6, y: 131.4, scale: 1.0, season: 'summer' },
   );
   trees(state, [
     [-5.2, 3.6, 'autumn', 1.05], [9.6, 3.4, 'summer', 1.0], [-4.4, -3.2, 'winter', 0.95],
   ]);
   state.floaters = [
-    { x: 126.4, y: 129.0, text: '+ Yearwheel Crown (legendary)', color: '#ffd23f', size: 33, life: 1.6, maxLife: 1.6 },
+    { x: 126.4, y: 128.55, text: '+ Yearwheel Crown (legendary)', color: '#ffd23f', size: 33, life: 1.6, maxLife: 1.6 },
   ];
   burst(state, 126.4, 130.6, '#ffd23f', 34, 3.2);
   burst(state, 130.2, 126.2, '#ff7fb0', 24, 2.6);

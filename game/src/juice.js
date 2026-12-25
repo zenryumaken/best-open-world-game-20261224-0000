@@ -31,7 +31,7 @@ export function updateJuice(state, dt) {
 export function weatherSpecks(season, t, w, h) {
   const colors = { winter: '#ffffff', spring: '#ffc7dd', autumn: '#ff9a3c', summer: '#ffe45e' };
   const out = [];
-  for (let i = 0; i < 90; i++) {
+  for (let i = 0; i < 62; i++) {
     const hx = hash2(i, 17), hy = hash2(i, 29);
     const fall = season === 'winter' ? 26 : 16;
     out.push({
