@@ -40,13 +40,13 @@ function shadow(ctx, x, y, rx, ry) {
 export function seasonAtScreen(state, sx, sy, wx, wy) {
   const m = state.groundMode;
   if (m) {
-    if (m.type === 'wave' || m.type === 'split') return sx < m.x + (sy - 360) * 0.30 ? m.left : m.right;
-    if (m.type === 'quadrants') return sy < 360 ? (sx < 640 ? 'winter' : 'spring') : (sx < 640 ? 'autumn' : 'summer');
+    if (m.type === 'wave' || m.type === 'split') return sx < m.x + (sy - 360) * 0.52 ? m.left : m.right;
+    if (m.type === 'quadrants') { const u = sx + (sy - 360) * 0.42, v = sy - (sx - 640) * 0.20; return v < 360 ? (u < 640 ? 'winter' : 'spring') : (u < 640 ? 'autumn' : 'summer'); }
   }
   return regionAt(state.world.regions, wx, wy).season;
 }
 
-function waveFrontX(m, y, t) { return m.x + (y - 360) * 0.30 + Math.sin(y / 46 + t * 2) * 15; }
+function waveFrontX(m, y, t) { return m.x + (y - 360) * 0.52 + Math.sin(y / 46 + t * 2) * 15; }
 
 function groundDetail(ctx, season, sx, sy, tx, ty, seed) {
   // deterministic per-tile scatter: tufts, flowers, snow sparkle, leaf
@@ -163,12 +163,14 @@ function drawGround(ctx, state, cam) {
     } else if (t !== 3) groundDetail(ctx, season, sx, sy, tx, ty, state.seed);
   }
   if (state.groundMode && state.groundMode.type === 'quadrants') {
-    const gv = ctx.createLinearGradient(600, 0, 680, 0);
-    gv.addColorStop(0, 'rgba(255,246,200,0)'); gv.addColorStop(0.5, 'rgba(255,246,200,0.35)'); gv.addColorStop(1, 'rgba(255,246,200,0)');
-    ctx.fillStyle = gv; ctx.fillRect(600, 0, 80, VIEW_H);
-    const gh2 = ctx.createLinearGradient(0, 322, 0, 398);
-    gh2.addColorStop(0, 'rgba(255,246,200,0)'); gh2.addColorStop(0.5, 'rgba(255,246,200,0.30)'); gh2.addColorStop(1, 'rgba(255,246,200,0)');
-    ctx.fillStyle = gh2; ctx.fillRect(0, 322, VIEW_W, 76);
+    ctx.save(); ctx.translate(640, 360); ctx.rotate(-0.20);
+    const gv = ctx.createLinearGradient(-46, 0, 46, 0);
+    gv.addColorStop(0, 'rgba(255,246,200,0)'); gv.addColorStop(0.5, 'rgba(255,246,200,0.40)'); gv.addColorStop(1, 'rgba(255,246,200,0)');
+    ctx.fillStyle = gv; ctx.fillRect(-46, -560, 92, 1120);
+    const gh2 = ctx.createLinearGradient(0, -40, 0, 40);
+    gh2.addColorStop(0, 'rgba(255,246,200,0)'); gh2.addColorStop(0.5, 'rgba(255,246,200,0.34)'); gh2.addColorStop(1, 'rgba(255,246,200,0)');
+    ctx.fillStyle = gh2; ctx.fillRect(-760, -40, 1520, 80);
+    ctx.restore();
   }
   if (state.shot) drawDirtPath(ctx, state);
   // staged lake / river ellipse with cracking ice on the winter side
@@ -177,7 +179,7 @@ function drawGround(ctx, state, cam) {
     const lx = (L.x - cam.x) * TILE + 640, ly = (L.y - cam.y) * TILE + 360;
     ctx.save();
     ctx.beginPath(); ctx.ellipse(lx, ly, L.rx, L.ry, 0, 0, 6.29); ctx.clip();
-    const splitX = lx + (ly - 360) * 0.30;
+    const splitX = (state.groundMode && state.groundMode.x ? state.groundMode.x : lx) + (ly - 360) * 0.52;
     const iceG = ctx.createLinearGradient(lx - L.rx, 0, splitX, 0);
     iceG.addColorStop(0, '#a9c2d2'); iceG.addColorStop(1, '#d7e5ee');
     ctx.fillStyle = iceG; ctx.fillRect(lx - L.rx, ly - L.ry, splitX - lx + L.rx, L.ry * 2); // frozen left
@@ -196,7 +198,7 @@ function drawGround(ctx, state, cam) {
       const mx = (lx + xEnd) / 2, my = (yStart + yEnd) / 2 + (hash2(i, 9) - 0.5) * 26;
       for (const [col, w, off] of [['rgba(70,140,180,0.75)', 3.4, 2], ['rgba(255,255,255,0.95)', 2.2, 0]]) {
         ctx.strokeStyle = col; ctx.lineWidth = w; ctx.lineCap = 'round';
-        ctx.beginPath(); ctx.moveTo(lx, yStart + off); ctx.lineTo(mx, my + off); ctx.lineTo(xEnd, yEnd + off); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(splitX, yStart + off); ctx.lineTo(mx, my + off); ctx.lineTo(xEnd, yEnd + off); ctx.stroke();
         ctx.beginPath(); ctx.moveTo(mx, my + off); ctx.lineTo(mx - 34, my - 22 + off); ctx.stroke();
         ctx.beginPath(); ctx.moveTo(mx, my + off); ctx.lineTo(mx - 26, my + 26 + off); ctx.stroke();
       }
@@ -204,20 +206,20 @@ function drawGround(ctx, state, cam) {
     // thawed-side ripple arcs + sparkle
     ctx.strokeStyle = 'rgba(255,255,255,0.6)'; ctx.lineWidth = 2.4;
     for (let i = 0; i < 14; i++) {
-      const rx2 = lx + 46 + hash2(i, 21) * (L.rx - 90), ry2 = ly - L.ry + 16 + hash2(i, 23) * (L.ry * 2 - 32);
+      const rx2 = splitX + 36 + hash2(i, 21) * Math.max(60, lx + L.rx - splitX - 80), ry2 = ly - L.ry + 16 + hash2(i, 23) * (L.ry * 2 - 32);
       ctx.beginPath(); ctx.ellipse(rx2, ry2, 22 + hash2(i, 25) * 22, 5, 0, 0.2, 2.9); ctx.stroke();
     }
     ctx.fillStyle = 'rgba(255,255,255,0.9)';
     for (let i = 0; i < 26; i++) {
       ctx.beginPath();
-      ctx.arc(lx + 20 + hash2(i, 27) * (L.rx - 40), ly - L.ry + hash2(i, 29) * L.ry * 2, 1.8, 0, 6.29);
+      ctx.arc(splitX + 16 + hash2(i, 27) * Math.max(50, lx + L.rx - splitX - 40), ly - L.ry + hash2(i, 29) * L.ry * 2, 1.8, 0, 6.29);
       ctx.fill();
     }
     // foam scallops where the wave meets the water
     ctx.fillStyle = 'rgba(255,255,255,0.92)';
     for (let y = ly - L.ry + 8; y < ly + L.ry; y += 17) {
-      ctx.beginPath(); ctx.arc(lx + (y - 360) * 0.30 + Math.sin(y / 30) * 7, y, 5.6, 0, 6.29); ctx.fill();
-      ctx.beginPath(); ctx.arc(lx + 11 + Math.sin(y / 30 + 1) * 6, y + 8, 4.2, 0, 6.29); ctx.fill();
+      ctx.beginPath(); ctx.arc(splitX + (y - ly) * 0.52 + Math.sin(y / 30) * 7, y, 6.4, 0, 6.29); ctx.fill();
+      ctx.beginPath(); ctx.arc(splitX + (y - ly) * 0.52 + 13 + Math.sin(y / 30 + 1) * 6, y + 8, 4.8, 0, 6.29); ctx.fill();
     }
     ctx.restore();
     ctx.strokeStyle = 'rgba(255,255,255,0.65)'; ctx.lineWidth = 3;
@@ -232,13 +234,13 @@ function drawGround(ctx, state, cam) {
 
 function drawWaveFront(ctx, state, m) {
   ctx.save();
-  ctx.translate(m.x, 360); ctx.rotate(Math.atan(0.30));
+  ctx.translate(m.x, 360); ctx.rotate(Math.atan(0.52));
   const grad = ctx.createLinearGradient(-120, 0, 120, 0);
-  grad.addColorStop(0, 'rgba(227,179,65,0)'); grad.addColorStop(0.5, 'rgba(227,179,65,0.42)'); grad.addColorStop(1, 'rgba(227,179,65,0)');
+  grad.addColorStop(0, 'rgba(227,179,65,0)'); grad.addColorStop(0.5, 'rgba(227,179,65,0.58)'); grad.addColorStop(1, 'rgba(227,179,65,0)');
   ctx.fillStyle = grad; ctx.fillRect(-120, -460, 240, 920);
   ctx.restore();
   // three crest strokes: wide soft glow, gold body, white-hot core
-  for (const [col, w] of [['rgba(217,164,65,0.38)', 15], ['rgba(227,179,65,0.85)', 7], ['#fff3d0', 3.2]]) {
+  for (const [col, w] of [['rgba(217,164,65,0.45)', 22], ['rgba(227,179,65,0.92)', 10], ['#fff3d0', 4.6]]) {
     ctx.strokeStyle = col; ctx.lineWidth = w; ctx.lineCap = 'round';
     ctx.beginPath();
     for (let y = -10; y <= VIEW_H + 10; y += 18) {
@@ -260,7 +262,7 @@ function drawWaveFront(ctx, state, m) {
   for (let y = 56; y < VIEW_H; y += 118) {
     const xx = waveFrontX(m, y, state.time);
     ctx.beginPath();
-    ctx.moveTo(xx - 4, y - 15); ctx.lineTo(xx + 17, y); ctx.lineTo(xx - 4, y + 15);
+    ctx.moveTo(xx - 6, y - 21); ctx.lineTo(xx + 24, y); ctx.lineTo(xx - 6, y + 21);
     ctx.lineTo(xx + 3, y); ctx.closePath(); ctx.fill();
   }
   drawWaveParticles(ctx, state, m);
@@ -1435,13 +1437,13 @@ function drawBoss(ctx, boss, x, y, t) {
   }
 }
 
-function drawDragon(ctx, x, y, t) {
+function drawDragon(ctx, x, y, t, scale = 1.07) {
   // Year Dragon: majestic serpent coiled around the calendar throne — huge
   // membranous wings, S-curved neck, horned head with open jaw, scaled body,
   // clawed foreleg, tail wrapping the throne to a spade tip.
   shadow(ctx, x, y, 250, 38);
-  ctx.save(); ctx.translate(x, y); ctx.scale(1.07, 1.07);
-  const body = '#1e5c3f', darkG = '#113d29', lightG = '#2e7d54', belly = '#d9c9a0';
+  ctx.save(); ctx.translate(x, y); ctx.scale(scale, scale);
+  const body = '#17452f', darkG = '#0b2c1e', lightG = '#256b47', belly = '#d9c9a0';
   // ---- calendar throne behind coils ----
   ctx.fillStyle = '#46525e'; rr(ctx, -48, -246, 96, 246, 10); ctx.fill();
   ctx.strokeStyle = OUTLINE; ctx.lineWidth = 3; rr(ctx, -48, -246, 96, 246, 10); ctx.stroke();
@@ -2065,7 +2067,7 @@ function drawEntities(ctx, state, cam) {
   }
   if (state.dragon) {
     const [sx, sy] = toScreen(state.dragon.x, state.dragon.y + 2.6);
-    drawables.push({ y: sy - 40, fn: () => drawDragon(ctx, sx, sy, state.time) });
+    drawables.push({ y: sy - 40, fn: () => drawDragon(ctx, sx, sy, state.time, state.dragon.scale || 1.07) });
   }
   // hero last-ish (Y-sort still applies vs boss/dragon feet)
   const [hx, hy] = toScreen(state.hero.x, state.hero.y + 1);
@@ -2076,10 +2078,20 @@ function drawEntities(ctx, state, cam) {
       halo: state.hero.halo, time: state.time * 1.4, hair: '#241a12', glow: true,
     });
     if (state.hero.abilityT > 0) { // season ability arc
-      ctx.strokeStyle = PALETTE[state.season].tree; ctx.globalAlpha=0.55; ctx.lineWidth = 8; ctx.lineCap = 'round';
-      ctx.beginPath(); ctx.arc(hx, hy - 70, 92, -2.4, 0.7); ctx.stroke(); ctx.globalAlpha=1;
-      ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.lineWidth = 5;
-      ctx.beginPath(); ctx.arc(hx, hy - 70, 104, -2.2, 0.5); ctx.stroke();
+      ctx.strokeStyle = PALETTE[state.season].tree; ctx.globalAlpha=0.6; ctx.lineWidth = 13; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.arc(hx, hy - 84, 128, -2.4, 0.7); ctx.stroke(); ctx.globalAlpha=1;
+      ctx.strokeStyle = 'rgba(255,255,255,0.92)'; ctx.lineWidth = 7;
+      ctx.beginPath(); ctx.arc(hx, hy - 84, 146, -2.2, 0.5); ctx.stroke();
+      // hit flash where the arc lands
+      const fx = hx + 196, fy = hy - 196;
+      const fg = ctx.createRadialGradient(fx, fy, 4, fx, fy, 96);
+      fg.addColorStop(0, 'rgba(255,250,220,0.95)'); fg.addColorStop(0.4, 'rgba(255,205,110,0.55)'); fg.addColorStop(1, 'rgba(255,205,110,0)');
+      ctx.fillStyle = fg; ctx.beginPath(); ctx.arc(fx, fy, 96, 0, 6.29); ctx.fill();
+      ctx.strokeStyle = 'rgba(255,246,214,0.95)'; ctx.lineWidth = 6;
+      for (const a of [-0.9, -0.35, 0.25, 0.8]) {
+        ctx.beginPath(); ctx.moveTo(fx + Math.cos(a) * 26, fy + Math.sin(a) * 26);
+        ctx.lineTo(fx + Math.cos(a) * 78, fy + Math.sin(a) * 78); ctx.stroke();
+      }
     }
   }});
   drawables.sort((a, b) => a.y - b.y);
@@ -2231,11 +2243,11 @@ function drawMapPanel(ctx, state) {
   // season washes, 48 jittered region polygons, mountain ranges, forests,
   // rivers, roads, roofed town icons, compass rose. Counts stay readable:
   // 48 regions / 16 towns / quest progress / court standings.
-  const x = 52, y = 46, w = 806, h = 628;
+  const x = 34, y = 40, w = 712, h = 640;
   panel(ctx, x, y, w, h, 0.96);
-  text(ctx, 'VAELMERE — 4 SEASONS AT ONCE', x + 28, y + 34, 26, '#fff');
-  text(ctx, '48 regions · 16 towns · 4 courts', x + w - 28, y + 34, 19, GOLD, 'right');
-  const gx = x + 24, gy = y + 56, gw = w - 48, gh = 412;
+  text(ctx, 'VAELMERE — 4 SEASONS AT ONCE', x + 24, y + 32, 22.5, '#fff');
+  text(ctx, '48 regions · 16 towns · 4 courts', x + w - 24, y + 32, 17, GOLD, 'right');
+  const gx = x + 20, gy = y + 52, gw = w - 40, gh = 424;
   ctx.save();
   rr(ctx, gx, gy, gw, gh, 18); ctx.clip();
   // ocean: deep teal gradient + wave marks + shallows
@@ -2496,7 +2508,7 @@ function drawMapPanel(ctx, state) {
   drawYearwheel(ctx, hx, hy, 8, state.time);
   // region labels LAST on parchment pills, avoiding town icons + hero
   const labelIdx = [1, 5, 10, 14, 25, 29, 34, 38];
-  ctx.font = "900 16px system-ui, 'Segoe UI', sans-serif";
+  ctx.font = "900 14.5px system-ui, 'Segoe UI', sans-serif";
   for (const i of labelIdx) {
     const r = state.world.regions[i];
     const tw = ctx.measureText(r.name).width;
@@ -2524,7 +2536,7 @@ function drawMapPanel(ctx, state) {
     ctx.restore();
     ctx.strokeStyle = 'rgba(110,82,44,0.75)'; ctx.lineWidth = 1.8;
     rr(ctx, best.cx - pw / 2, best.cy - ph / 2, pw, ph, 9); ctx.stroke();
-    ctx.font = "900 16px system-ui, 'Segoe UI', sans-serif";
+    ctx.font = "900 14.5px system-ui, 'Segoe UI', sans-serif";
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillStyle = '#3d2c14'; ctx.fillText(r.name, best.cx, best.cy + 1);
   }
@@ -2538,13 +2550,13 @@ function drawMapPanel(ctx, state) {
   const qc = questCounts(state);
   const townsVisited = state.townsVisited ?? 11;
   text(ctx, `${qc.done}/${qc.total} quests · ${townsVisited}/16 towns · ${state.flags.wardensDown}/12 Wardens · 4 courts at war`,
-    x + w / 2, y + h - 86, 24, '#fff', 'center', 900);
+    x + w / 2, y + h - 88, 21.5, '#fff', 'center', 900);
   COURTS.forEach((court, i) => {
-    const cx = x + 28 + i * 190;
-    ctx.fillStyle = 'rgba(255,240,210,0.10)'; rr(ctx, cx, y + h - 60, 178, 37, 9); ctx.fill();
-    ctx.strokeStyle = court.color; ctx.lineWidth = 1.8; rr(ctx, cx, y + h - 60, 178, 37, 9); ctx.stroke();
-    ctx.fillStyle = court.color; ctx.beginPath(); ctx.arc(cx + 16, y + h - 41, 6, 0, 6.29); ctx.fill();
-    text(ctx, `${court.name} ${courtStandings(state.world.regions)[court.id]}`, cx + 102, y + h - 40, 16.5, '#f4eedd', 'center', 900);
+    const cx = x + 20 + i * 169;
+    ctx.fillStyle = 'rgba(255,240,210,0.10)'; rr(ctx, cx, y + h - 62, 160, 38, 9); ctx.fill();
+    ctx.strokeStyle = court.color; ctx.lineWidth = 1.8; rr(ctx, cx, y + h - 62, 160, 38, 9); ctx.stroke();
+    ctx.fillStyle = court.color; ctx.beginPath(); ctx.arc(cx + 15, y + h - 43, 6, 0, 6.29); ctx.fill();
+    text(ctx, `${court.name} ${courtStandings(state.world.regions)[court.id]}`, cx + 90, y + h - 42, 15, '#f4eedd', 'center', 900);
   });
 }
 
@@ -2557,24 +2569,26 @@ function drawForeground(ctx, state) {
   const cluster = (cx, cy, flip, seed) => {
     ctx.fillStyle = ink;
     for (let i = 0; i < 9; i++) {
-      const px = cx + flip * hash2(i, seed) * 175, py = cy - hash2(i, seed + 2) * 150;
-      const r = 34 + hash2(i, seed + 4) * 52;
+      const px = cx + flip * hash2(i, seed) * 128, py = cy - hash2(i, seed + 2) * 102;
+      const r = 30 + hash2(i, seed + 4) * 42;
       ctx.beginPath(); ctx.ellipse(px, py, r, r * 0.62, flip * 0.5, 0, 6.29); ctx.fill();
     }
-    // branches with leaves reaching into frame
+    // short leafy sprigs hugging the corner only: they must never rake
+    // across characters as long black diagonals (read as glitch/scratch)
     ctx.strokeStyle = ink; ctx.lineCap = 'round';
-    for (let i = 0; i < 4; i++) {
-      const bx = cx + flip * (10 + i * 26), by = cy + 30;
-      ctx.lineWidth = 7 - i;
+    for (let i = 0; i < 3; i++) {
+      const bx = cx + flip * (6 + i * 20), by = cy + 34;
+      const reachX = 88 + i * 24, reachY = 72 + i * 20;
+      ctx.lineWidth = 4.5 - i;
       ctx.beginPath(); ctx.moveTo(bx, by);
-      ctx.quadraticCurveTo(bx + flip * 76, by - 100 - i * 26, bx + flip * (168 + i * 38), by - 168 - i * 30);
+      ctx.quadraticCurveTo(bx + flip * reachX * 0.45, by - reachY * 0.55, bx + flip * reachX, by - reachY);
       ctx.stroke();
-      ctx.fillStyle = 'rgba(7,24,28,0.72)';
-      for (let k = 0; k < 11; k++) {
-        const f = 0.22 + k * 0.075;
-        const lx = bx + flip * (168 + i * 38) * f + (k % 2 ? flip * 9 : -flip * 7);
-        const ly = by - (168 + i * 30) * f * f - 34 * f + (k % 3 - 1) * 7;
-        ctx.beginPath(); ctx.ellipse(lx, ly, 12.5, 5.6, flip * (0.7 + k * 0.22), 0, 6.29); ctx.fill();
+      ctx.fillStyle = 'rgba(7,24,28,0.80)';
+      for (let k = 0; k < 10; k++) {
+        const f = 0.18 + k * 0.085;
+        const lx = bx + flip * reachX * f + (k % 2 ? flip * 10 : -flip * 8);
+        const ly = by - reachY * f * f - 26 * f + (k % 3 - 1) * 7;
+        ctx.beginPath(); ctx.ellipse(lx, ly, 15, 7, flip * (0.7 + k * 0.22), 0, 6.29); ctx.fill();
       }
       ctx.fillStyle = ink;
     }
@@ -2601,8 +2615,8 @@ function drawForeground(ctx, state) {
   ctx.restore();
   // warm top / teal bottom grade
   const grade = ctx.createLinearGradient(0, 0, 0, VIEW_H);
-  grade.addColorStop(0, 'rgba(255,190,120,0.10)'); grade.addColorStop(0.45, 'rgba(0,0,0,0)');
-  grade.addColorStop(1, 'rgba(6,34,40,0.22)');
+  grade.addColorStop(0, 'rgba(255,190,120,0.13)'); grade.addColorStop(0.45, 'rgba(0,0,0,0)');
+  grade.addColorStop(1, 'rgba(6,34,40,0.32)');
   ctx.fillStyle = grade; ctx.fillRect(0, 0, VIEW_W, VIEW_H);
 }
 
@@ -2645,10 +2659,16 @@ export function render(ctx, state) {
   const night = Math.max(0, state.dayPhase - 0.62) * 0.9;
   if (night > 0) { ctx.fillStyle = `rgba(12,18,48,${night})`; ctx.fillRect(0, 0, VIEW_W, VIEW_H); }
   if (state.shot) drawForeground(ctx, state);
-  const vg = ctx.createRadialGradient(640, 350, 380, 640, 350, 840);
-  vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(5,18,24,0.46)');
+  const vg = ctx.createRadialGradient(640, 350, 330, 640, 350, 820);
+  vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(5,18,24,0.60)');
   ctx.fillStyle = vg; ctx.fillRect(0, 0, VIEW_W, VIEW_H);
-  if (state.bigText) text(ctx, state.bigText, 680, state.bigTextY || 150, 37, '#fff3d8', 'center', 900);
+  if (state.bigText) {
+    const by = state.bigTextY || 150;
+    ctx.font = "900 46px system-ui, 'Segoe UI', sans-serif";
+    const bw = ctx.measureText(state.bigText).width + 56;
+    panel(ctx, 700 - bw / 2, by - 34, bw, 68, 0.55);
+    text(ctx, state.bigText, 700, by + 2, 46, '#fff3d8', 'center', 900);
+  }
   if (!state.mapOpen) drawHUD(ctx, state);
   if (state.mapOpen) drawMapPanel(ctx, state);
   if (state.journalOpen) {
