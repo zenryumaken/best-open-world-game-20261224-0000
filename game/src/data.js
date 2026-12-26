@@ -204,10 +204,10 @@ export function buildItems() {
 }
 
 export const COMPANIONS = [
-  { id: 0, name: 'Wren', court: 'spring', role: 'vine-archer', ability: 'Vine Snare', color: '#ff7fb0' },
-  { id: 1, name: 'Sol', court: 'summer', role: 'sun-knight', ability: 'Solar Lance', color: '#ffb703' },
-  { id: 2, name: 'Sef', court: 'autumn', role: 'ember-rogue', ability: 'Ember Dash', color: '#f06423' },
-  { id: 3, name: 'Noor', court: 'winter', role: 'frost-mage', ability: 'Ice Shard', color: '#7fd4ff' },
+  { id: 0, name: 'Wren', court: 'spring', role: 'vine-archer', ability: 'Vine Snare', color: '#a85a76' },
+  { id: 1, name: 'Sol', court: 'summer', role: 'sun-knight', ability: 'Solar Lance', color: '#b98a2e' },
+  { id: 2, name: 'Sef', court: 'autumn', role: 'ember-rogue', ability: 'Ember Dash', color: '#a34e22' },
+  { id: 3, name: 'Noor', court: 'winter', role: 'frost-mage', ability: 'Ice Shard', color: '#4e7d9b' },
 ];
 
 // Season gates: the decision mechanic. Each gate opens in exactly one season.

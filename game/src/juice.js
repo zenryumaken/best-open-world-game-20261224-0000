@@ -29,9 +29,9 @@ export function updateJuice(state, dt) {
 }
 // Deterministic weather specks (snow / petals / leaves / embers) per season.
 export function weatherSpecks(season, t, w, h) {
-  const colors = { winter: '#ffffff', spring: '#ffc7dd', autumn: '#ff9a3c', summer: '#ffe45e' };
+  const colors = { winter: '#eef4f8', spring: '#e3b7c4', autumn: '#d98a4e', summer: '#e8d488' };
   const out = [];
-  for (let i = 0; i < 62; i++) {
+  for (let i = 0; i < 46; i++) {
     const hx = hash2(i, 17), hy = hash2(i, 29);
     const fall = season === 'winter' ? 26 : 16;
     out.push({
